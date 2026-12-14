@@ -46,6 +46,26 @@ def get_headline_pages(lines):
     return pages
 
 
+def get_page_102_lines(data):
+    """Return text lines 1 through 22 from all page 102 subpages."""
+    subpages = data["teletext"]["page"]["subpage"]
+    if isinstance(subpages, dict):
+        subpages = [subpages]
+
+    lines = []
+    for subpage in subpages:
+        contents = subpage["content"]
+        if isinstance(contents, dict):
+            contents = [contents]
+        for content in contents:
+            if content["type"] == "text":
+                lines.extend(
+                    line for line in content["line"]
+                    if 1 <= int(line["number"]) <= 22
+                )
+    return lines
+
+
 def fetch_image(image_id, app_id, app_key):
     response = get_http_session().get(
         IMAGE_URL.format(image_id=image_id),
@@ -68,7 +88,8 @@ class YleTeletext(BasePlugin):
         for line in lines:
             print(line.get("Text", ""))
 
-        pages = get_headline_pages(lines)
+        additional_lines = get_page_102_lines(fetch_page("102", app_id, app_key))
+        pages = list(dict.fromkeys(get_headline_pages(lines + additional_lines)))
         if not pages:
             raise RuntimeError("No headline pages found.")
         print("Headline pages:", pages)
